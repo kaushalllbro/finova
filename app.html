@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+<meta name="theme-color" content="#000000" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Finova" />
+<meta name="description" content="Finova — premium offline-first finance, expense and investment tracker PWA." />
+<title>Finova — Finance Tracker</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icons/icon-neon.png" />
+<link rel="icon" type="image/png" href="icons/icon-neon.png" />
+<style>
+  /* ===== Reset & base ===== */
+  *,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%;background:#000;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+  body{
+    background:
+      radial-gradient(1200px 800px at 20% -10%, rgba(0,255,170,.18), transparent 60%),
+      radial-gradient(1000px 800px at 110% 10%, rgba(80,120,255,.18), transparent 60%),
+      radial-gradient(800px 600px at 50% 120%, rgba(255,60,160,.12), transparent 60%),
+      #000;
+    background-attachment:fixed;
+    min-height:100vh;
+    min-height:100dvh;
+    padding-top:env(safe-area-inset-top);
+    padding-bottom:env(safe-area-inset-bottom);
+    overflow-x:hidden;
+  }
+  button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+  input,select,textarea{font-family:inherit;color:inherit}
+  a{color:inherit;text-decoration:none}
+  ::-webkit-scrollbar{width:0;height:0}
+
+  /* ===== Layout shell ===== */
+  #app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative;padding-bottom:120px}
+  .topbar{
+    position:sticky;top:env(safe-area-inset-top);z-index:30;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 18px 10px;
+    background:linear-gradient(180deg, rgba(0,0,0,.7), rgba(0,0,0,0));
+    backdrop-filter:blur(20px) saturate(180%);
+    -webkit-backdrop-filter:blur(20px) saturate(180%);
+  }
+  .topbar h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.5px}
+  .topbar .sub{font-size:12px;color:#9aa;letter-spacing:.5px;text-transform:uppercase}
+  .net-dot{width:10px;height:10px;border-radius:50%;background:#22e07f;box-shadow:0 0 12px #22e07f}
+  .net-dot.off{background:#ff4466;box-shadow:0 0 12px #ff4466}
+
+  /* ===== Glass card ===== */
+  .glass{
+    background:linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.03));
+    border:1px solid rgba(255,255,255,.12);
+    border-radius:22px;
+    backdrop-filter:blur(24px) saturate(180%);
+    -webkit-backdrop-filter:blur(24px) saturate(180%);
+    box-shadow:0 10px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.08);
+  }
+  .glass-strong{
+    background:linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,.05));
+    border:1px solid rgba(255,255,255,.18);
+    border-radius:26px;
+    backdrop-filter:blur(28px) saturate(200%);
+    -webkit-backdrop-filter:blur(28px) saturate(200%);
+    box-shadow:0 14px 50px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+
+  /* ===== Pages ===== */
+  .page{padding:6px 16px 24px;animation:fade .35s ease}
+  .page.hidden{display:none}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  /* ===== Dashboard ===== */
+  .balance{padding:20px;border-radius:28px;margin-bottom:14px;position:relative;overflow:hidden}
+  .balance::before{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg, rgba(0,255,170,.18), rgba(80,120,255,.18), rgba(255,60,160,.14), rgba(0,255,170,.18));filter:blur(40px);z-index:-1;animation:spin 14s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .balance .label{font-size:12px;color:#9aa;letter-spacing:1.5px;text-transform:uppercase}
+  .balance .amount{font-size:42px;font-weight:800;letter-spacing:-1px;margin-top:6px}
+  .balance .delta{display:inline-flex;gap:6px;align-items:center;margin-top:8px;font-size:13px;color:#22e07f;background:rgba(34,224,127,.12);padding:5px 10px;border-radius:999px}
+  .balance .delta.bad{color:#ff5e85;background:rgba(255,94,133,.12)}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+  .stat{padding:14px;border-radius:18px}
+  .stat .k{font-size:11px;color:#9aa;letter-spacing:1px;text-transform:uppercase}
+  .stat .v{font-size:20px;font-weight:700;margin-top:6px;letter-spacing:-.5px}
+  .stat .v.pos{color:#22e07f}
+  .stat .v.neg{color:#ff5e85}
+
+  .section-title{display:flex;justify-content:space-between;align-items:center;margin:18px 4px 10px}
+  .section-title h3{margin:0;font-size:16px;font-weight:700;letter-spacing:-.2px}
+  .section-title .link{font-size:12px;color:#7df;}
+
+  .chart-card{padding:14px;border-radius:22px;margin-bottom:14px}
+  .chart-card canvas{width:100% !important;height:180px !important}
+
+  /* ===== Transactions list ===== */
+  .tx{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;margin-bottom:8px}
+  .tx .ico{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:18px;background:linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.1)}
+  .tx .body{flex:1;min-width:0}
+  .tx .title{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tx .meta{font-size:11px;color:#8a99a8;margin-top:2px}
+  .tx .amt{font-weight:700;font-size:15px}
+  .tx .amt.neg{color:#ff5e85}
+  .tx .amt.pos{color:#22e07f}
+
+  /* ===== Quick add bar ===== */
+  .quick{display:flex;gap:8px;padding:10px;border-radius:18px;margin-bottom:14px;align-items:center}
+  .quick input{flex:1;background:transparent;border:0;outline:0;padding:10px 8px;font-size:15px;color:#fff}
+  .quick input::placeholder{color:#6c7a89}
+  .quick .send{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#22e07f,#0aa55a);color:#001a0c;font-weight:800;display:grid;place-items:center;box-shadow:0 8px 20px rgba(34,224,127,.35)}
+
+  /* ===== Forms / inputs ===== */
+  .field{margin-bottom:10px}
+  .field label{display:block;font-size:11px;letter-spacing:1px;color:#8a99a8;text-transform:uppercase;margin-bottom:6px;padding-left:4px}
+  .input{
+    width:100%;padding:13px 14px;border-radius:14px;
+    background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+    color:#fff;font-size:15px;outline:none;
+  }
+  .input:focus{border-color:rgba(34,224,127,.6);box-shadow:0 0 0 3px rgba(34,224,127,.15)}
+  textarea.input{min-height:80px;resize:vertical}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:13px 18px;border-radius:14px;font-weight:700;font-size:15px;width:100%;
+    background:linear-gradient(135deg,#22e07f,#0aa55a);color:#001a0c;
+    box-shadow:0 10px 25px rgba(34,224,127,.35);transition:transform .15s ease;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{background:rgba(255,255,255,.08);color:#fff;border:1px solid rgba(255,255,255,.14);box-shadow:none}
+  .btn.danger{background:linear-gradient(135deg,#ff4f7c,#c41d44);color:#fff;box-shadow:0 10px 25px rgba(255,79,124,.35)}
+
+  /* ===== Bottom Nav (liquid glass) ===== */
+  .nav{
+    position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(14px + env(safe-area-inset-bottom));
+    width:min(440px, calc(100% - 24px));
+    display:flex;justify-content:space-around;align-items:center;
+    padding:8px;border-radius:28px;z-index:40;
+  }
+  .nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:18px;color:#9aa;font-size:10px;font-weight:600;transition:all .25s}
+  .nav-item .ic{font-size:20px}
+  .nav-item.active{color:#fff;background:linear-gradient(180deg, rgba(255,255,255,.18), rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  .fab{
+    position:fixed;right:18px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:45;
+    width:56px;height:56px;border-radius:20px;display:grid;place-items:center;
+    background:linear-gradient(135deg,#22e07f,#0aa55a);color:#001a0c;font-size:26px;font-weight:800;
+    box-shadow:0 14px 30px rgba(34,224,127,.45);
+  }
+
+  /* ===== Modal / sheet ===== */
+  .sheet-wrap{position:fixed;inset:0;z-index:60;display:none}
+  .sheet-wrap.open{display:block}
+  .sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+  .sheet{
+    position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    width:min(480px,100%);max-height:88vh;overflow-y:auto;
+    border-radius:28px 28px 0 0;padding:18px;
+    animation:slideUp .35s cubic-bezier(.2,.9,.3,1.2);
+    padding-bottom:calc(18px + env(safe-area-inset-bottom));
+  }
+  @keyframes slideUp{from{transform:translate(-50%, 100%)}to{transform:translate(-50%, 0)}}
+  .sheet h2{margin:4px 0 14px;font-size:20px;font-weight:800}
+  .sheet .handle{width:46px;height:5px;background:rgba(255,255,255,.18);border-radius:999px;margin:0 auto 10px}
+
+  /* ===== Toast ===== */
+  .toast-wrap{position:fixed;top:calc(env(safe-area-inset-top) + 56px);left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  .toast{padding:10px 14px;border-radius:14px;font-size:13px;font-weight:600;animation:fade .25s;max-width:90vw}
+  .toast.ok{background:rgba(34,224,127,.18);border:1px solid rgba(34,224,127,.35);color:#aaffd0}
+  .toast.err{background:rgba(255,94,133,.18);border:1px solid rgba(255,94,133,.35);color:#ffc8d4}
+  .toast.info{background:rgba(120,170,255,.18);border:1px solid rgba(120,170,255,.35);color:#cbe0ff}
+
+  /* ===== Calendar ===== */
+  .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .cal-day{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;font-size:13px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);position:relative;color:#cdd}
+  .cal-day.today{border-color:#22e07f;color:#22e07f;font-weight:800}
+  .cal-day.has{background:linear-gradient(180deg, rgba(34,224,127,.15), rgba(34,224,127,.03))}
+  .cal-day.sel{outline:2px solid #7df}
+  .cal-wd{font-size:10px;color:#7a8a99;text-align:center;letter-spacing:1px}
+
+  /* ===== Auth / Splash ===== */
+  #splash{
+    position:fixed;inset:0;display:grid;place-items:center;z-index:200;background:#000;
+    transition:opacity .5s
+  }
+  #splash.hide{opacity:0;pointer-events:none}
+  #splash .logo{width:96px;height:96px;border-radius:28px;background:linear-gradient(135deg,#22e07f,#0aa55a);display:grid;place-items:center;font-size:48px;color:#001a0c;font-weight:900;box-shadow:0 20px 60px rgba(34,224,127,.5)}
+  #auth{padding:24px;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;max-width:440px;margin:0 auto}
+  #auth h1{font-size:34px;font-weight:900;letter-spacing:-1px;margin:0 0 6px}
+  #auth p.lead{color:#9aa;margin:0 0 24px;font-size:14px}
+  .gbtn{display:flex;align-items:center;justify-content:center;gap:10px;padding:13px;border-radius:14px;background:#fff;color:#111;font-weight:700;width:100%;margin-bottom:12px}
+  .divider{display:flex;align-items:center;gap:10px;margin:14px 0;color:#566;font-size:12px}
+  .divider::before,.divider::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.1)}
+
+  /* ===== Icon picker ===== */
+  .iconpick{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .iconpick img{width:100%;border-radius:18px;border:2px solid transparent;transition:.2s}
+  .iconpick img.sel{border-color:#22e07f;transform:scale(1.05)}
+
+  /* ===== Chips ===== */
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .chip{padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:12px;color:#cdd}
+  .chip.active{background:rgba(34,224,127,.18);border-color:rgba(34,224,127,.4);color:#aaffd0}
+
+  /* ===== Skeleton ===== */
+  .skel{height:60px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.1),rgba(255,255,255,.04));background-size:200% 100%;animation:shimmer 1.4s linear infinite;margin-bottom:8px}
+  @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+
+  /* ===== Misc ===== */
+  .row{display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:14px;margin-bottom:8px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+  .row .l{font-size:14px}
+  .row .r{font-size:13px;color:#9aa}
+  .switch{position:relative;width:46px;height:26px;border-radius:999px;background:rgba(255,255,255,.12);transition:.25s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.25s}
+  .switch.on{background:linear-gradient(135deg,#22e07f,#0aa55a)}
+  .switch.on::after{left:23px}
+  .insight{padding:14px;border-radius:18px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+  .insight .em{font-size:20px}
+  .insight .t{font-size:13px;color:#cdd;line-height:1.4}
+  .empty{text-align:center;color:#7a8a99;padding:30px 12px;font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- Splash -->
+<div id="splash"><div class="logo">F</div></div>
+
+<!-- Auth -->
+<div id="auth" style="display:none">
+  <h1>Finova</h1>
+  <p class="lead">Premium offline-first finance & investment tracker.</p>
+  <button class="gbtn" id="btnGoogle">
+    <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.9 32.5 29.4 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 16 19 13 24 13c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.6 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 10-2 13.6-5.3l-6.3-5.3C29.2 35 26.7 36 24 36c-5.4 0-9.9-3.5-11.5-8.3l-6.5 5C9.3 39.6 16 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.1-4 5.4l6.3 5.3C40.7 35.8 44 30.4 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+    Continue with Google
+  </button>
+  <div class="divider">or email</div>
+  <div class="field"><label>Email</label><input class="input" id="authEmail" type="email" autocomplete="email" placeholder="you@example.com"/></div>
+  <div class="field"><label>Password</label><input class="input" id="authPass" type="password" autocomplete="current-password" placeholder="••••••••"/></div>
+  <button class="btn" id="btnLogin" style="margin-bottom:10px">Sign In</button>
+  <button class="btn ghost" id="btnSignup">Create Account</button>
+</div>
+
+<!-- App -->
+<div id="app" style="display:none">
+
+  <header class="topbar">
+    <div>
+      <div class="sub">Welcome back</div>
+      <h1 id="greet">Finova</h1>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div id="netDot" class="net-dot" title="online"></div>
+      <button class="btn ghost" id="logoutBtn" style="width:auto;padding:8px 12px;font-size:12px">Sign out</button>
+    </div>
+  </header>
+
+  <!-- Dashboard -->
+  <section class="page" id="page-dashboard">
+    <div class="balance glass-strong">
+      <div class="label">Total Balance</div>
+      <div class="amount" id="totalBalance">₹0</div>
+      <div class="delta" id="balDelta">+0% this month</div>
+    </div>
+
+    <div class="grid2">
+      <div class="stat glass"><div class="k">Monthly Expense</div><div class="v neg" id="monthExp">₹0</div></div>
+      <div class="stat glass"><div class="k">Investments</div><div class="v pos" id="totalInv">₹0</div></div>
+      <div class="stat glass"><div class="k">Client Returns</div><div class="v pos" id="cliRet">₹0</div></div>
+      <div class="stat glass"><div class="k">Today</div><div class="v neg" id="todaySpend">₹0</div></div>
+    </div>
+
+    <div class="quick glass">
+      <input id="quickInput" placeholder='Quick add: "80 gobi", "200 petrol"…' autocomplete="off"/>
+      <button class="send" id="quickSend">+</button>
+    </div>
+
+    <div class="chart-card glass">
+      <div class="section-title" style="margin:0 0 8px"><h3>Expenses (7d)</h3></div>
+      <canvas id="chartExp"></canvas>
+    </div>
+
+    <div id="insights"></div>
+
+    <div class="section-title"><h3>Recent</h3><span class="link" data-nav="expenses">See all</span></div>
+    <div id="recentList"></div>
+  </section>
+
+  <!-- Expenses -->
+  <section class="page hidden" id="page-expenses">
+    <div class="section-title"><h3>Expenses</h3><span class="link" id="newExpBtn">+ New</span></div>
+    <input class="input" id="expSearch" placeholder="Search expenses…" style="margin-bottom:10px"/>
+    <div class="chips" id="catChips"></div>
+    <div id="expList"></div>
+  </section>
+
+  <!-- Investments -->
+  <section class="page hidden" id="page-investments">
+    <div class="section-title"><h3>Investments</h3><span class="link" id="newInvBtn">+ New</span></div>
+    <div id="invList"></div>
+  </section>
+
+  <!-- Clients -->
+  <section class="page hidden" id="page-clients">
+    <div class="section-title"><h3>Clients</h3><span class="link" id="newCliBtn">+ New</span></div>
+    <input class="input" id="cliSearch" placeholder="Search clients…" style="margin-bottom:10px"/>
+    <div id="cliList"></div>
+  </section>
+
+  <!-- Calendar -->
+  <section class="page hidden" id="page-calendar">
+    <div class="section-title"><h3 id="calMonth">—</h3>
+      <span><button class="chip" id="calPrev">‹</button> <button class="chip" id="calNext">›</button></span>
+    </div>
+    <div class="glass" style="padding:12px">
+      <div class="cal-grid" id="calWeekdays" style="margin-bottom:6px"></div>
+      <div class="cal-grid" id="calGrid"></div>
+    </div>
+    <div id="calEvents" style="margin-top:12px"></div>
+  </section>
+
+  <!-- Analytics -->
+  <section class="page hidden" id="page-analytics">
+    <div class="section-title"><h3>Analytics</h3></div>
+    <div class="chart-card glass"><div class="section-title" style="margin:0 0 8px"><h3>Monthly Spend</h3></div><canvas id="chartMonth"></canvas></div>
+    <div class="chart-card glass"><div class="section-title" style="margin:0 0 8px"><h3>Categories</h3></div><canvas id="chartCat"></canvas></div>
+    <div class="chart-card glass"><div class="section-title" style="margin:0 0 8px"><h3>Investments</h3></div><canvas id="chartInv"></canvas></div>
+  </section>
+
+  <!-- Settings -->
+  <section class="page hidden" id="page-settings">
+    <div class="section-title"><h3>Settings</h3></div>
+
+    <div class="glass" style="padding:14px;margin-bottom:12px">
+      <div style="font-size:12px;color:#8a99a8;text-transform:uppercase;letter-spacing:1px;margin-bottom:10px">App Icon</div>
+      <div class="iconpick" id="iconPicker">
+        <img data-icon="neon" src="icons/icon-neon.png" alt="neon"/>
+        <img data-icon="holo" src="icons/icon-holo.png" alt="holo"/>
+        <img data-icon="gold" src="icons/icon-gold.png" alt="gold"/>
+        <img data-icon="mono" src="icons/icon-mono.png" alt="mono"/>
+        <img data-icon="glass" src="icons/icon-glass.png" alt="glass"/>
+      </div>
+      <div style="font-size:11px;color:#7a8a99;margin-top:8px">Reinstall the app to apply on home screen.</div>
+    </div>
+
+    <div class="row"><div class="l">🐷 Piggy Bank</div><div class="switch" id="swPiggy"></div></div>
+    <div id="piggyCard" class="glass" style="display:none;padding:14px;margin-bottom:12px">
+      <div style="font-size:12px;color:#8a99a8;text-transform:uppercase;letter-spacing:1px">Physical Cash Box</div>
+      <div style="font-size:28px;font-weight:800;margin:6px 0">₹<span id="piggyAmt">0</span></div>
+      <div style="display:flex;gap:8px">
+        <input class="input" id="piggyIn" type="number" placeholder="Amount"/>
+        <button class="btn" style="width:auto" id="piggyAdd">Add</button>
+        <button class="btn ghost" style="width:auto" id="piggyTake">Take</button>
+      </div>
+    </div>
+
+    <div class="row"><div class="l">Sync status</div><div class="r" id="syncStatus">Idle</div></div>
+    <div class="row"><div class="l">Pending sync</div><div class="r" id="pendingCount">0</div></div>
+    <div class="row"><div class="l">App version</div><div class="r">1.0.0</div></div>
+
+    <button class="btn ghost" id="exportBtn" style="margin-top:10px">Export Backup (JSON)</button>
+    <button class="btn ghost" id="importBtn" style="margin-top:10px">Import Backup</button>
+    <input type="file" id="importFile" accept="application/json" style="display:none"/>
+    <button class="btn danger" id="clearBtn" style="margin-top:10px">Clear Local Cache</button>
+  </section>
+
+  <button class="fab" id="fab">+</button>
+
+  <nav class="nav glass-strong" role="navigation">
+    <button class="nav-item active" data-nav="dashboard"><span class="ic">🏠</span>Home</button>
+    <button class="nav-item" data-nav="expenses"><span class="ic">💸</span>Expenses</button>
+    <button class="nav-item" data-nav="investments"><span class="ic">📈</span>Invest</button>
+    <button class="nav-item" data-nav="clients"><span class="ic">👥</span>Clients</button>
+    <button class="nav-item" data-nav="calendar"><span class="ic">📅</span>Calendar</button>
+    <button class="nav-item" data-nav="analytics"><span class="ic">📊</span>Stats</button>
+    <button class="nav-item" data-nav="settings"><span class="ic">⚙️</span>Settings</button>
+  </nav>
+</div>
+
+<!-- Bottom sheet -->
+<div class="sheet-wrap" id="sheet">
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet glass-strong" id="sheetBody">
+    <div class="handle"></div>
+    <div id="sheetContent"></div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toast-wrap" id="toasts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script type="module">
+/* =========================================================
+   Finova — vanilla PWA finance tracker
+   - UI loads first; Firebase initializes after first paint
+   - Offline-first with localStorage mirror + sync queue
+   ========================================================= */
+
+const $ = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const fmt = (n) => '₹' + (Math.round(Number(n||0))).toLocaleString('en-IN');
+const todayISO = () => new Date().toISOString().slice(0,10);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+
+/* ---------- Toast ---------- */
+function toast(msg, type='info'){
+  const el = document.createElement('div');
+  el.className = `toast ${type}`; el.textContent = msg;
+  $('#toasts').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transition='opacity .3s';setTimeout(()=>el.remove(),300)}, 2200);
+}
+
+/* ---------- Local store ---------- */
+const LS = {
+  get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
+  set(k, v){ localStorage.setItem(k, JSON.stringify(v)) }
+};
+const state = {
+  user: null,
+  expenses: LS.get('fin.expenses', []),
+  investments: LS.get('fin.investments', []),
+  clients: LS.get('fin.clients', []),
+  reminders: LS.get('fin.reminders', []),
+  piggy: LS.get('fin.piggy', { enabled:false, amount:0, log:[] }),
+  iconChoice: LS.get('fin.icon', 'neon'),
+  categoryMemory: LS.get('fin.catMem', {}), // word -> category
+  pendingSync: LS.get('fin.queue', []),
+};
+function persist(){
+  LS.set('fin.expenses', state.expenses);
+  LS.set('fin.investments', state.investments);
+  LS.set('fin.clients', state.clients);
+  LS.set('fin.reminders', state.reminders);
+  LS.set('fin.piggy', state.piggy);
+  LS.set('fin.icon', state.iconChoice);
+  LS.set('fin.catMem', state.categoryMemory);
+  LS.set('fin.queue', state.pendingSync);
+  $('#pendingCount').textContent = state.pendingSync.length;
+}
+
+/* ---------- Navigation ---------- */
+function nav(name){
+  $$('.page').forEach(p=>p.classList.add('hidden'));
+  const target = $('#page-'+name); if (target) target.classList.remove('hidden');
+  $$('.nav-item').forEach(n=>n.classList.toggle('active', n.dataset.nav===name));
+  if (name==='dashboard') renderDashboard();
+  if (name==='expenses') renderExpenses();
+  if (name==='investments') renderInvestments();
+  if (name==='clients') renderClients();
+  if (name==='calendar') renderCalendar();
+  if (name==='analytics') renderAnalytics();
+}
+document.addEventListener('click', (e)=>{
+  const n = e.target.closest('[data-nav]');
+  if (n) nav(n.dataset.nav);
+  if (e.target.matches('[data-close]')) closeSheet();
+});
+
+/* ---------- Sheet ---------- */
+function openSheet(html){ $('#sheetContent').innerHTML = html; $('#sheet').classList.add('open'); }
+function closeSheet(){ $('#sheet').classList.remove('open'); }
+
+/* ---------- Categories ---------- */
+const CATEGORIES = ['Food','Travel','Shopping','Bills','Entertainment','Health','Other'];
+const SEED_CAT = {
+  food: ['gobi','noodles','tea','coffee','lunch','dinner','breakfast','snack','pizza','burger','biryani','manchuri','dosa','idli','samosa','chai','milk','egg','meal','restaurant','cafe'],
+  travel: ['petrol','diesel','fuel','uber','ola','auto','taxi','bus','train','flight','metro'],
+  shopping: ['shopping','clothes','shirt','shoes','amazon','flipkart'],
+  bills: ['electricity','water','rent','wifi','internet','recharge','bill','phone'],
+  entertainment: ['movie','netflix','spotify','game'],
+  health: ['medicine','doctor','hospital','pharmacy','gym'],
+};
+function guessCategory(title){
+  const t = title.toLowerCase().trim();
+  const words = t.split(/\s+/);
+  for (const w of words) {
+    if (state.categoryMemory[w]) return state.categoryMemory[w];
+  }
+  for (const [cat, list] of Object.entries(SEED_CAT)) {
+    if (list.some(k => t.includes(k))) return cat.charAt(0).toUpperCase()+cat.slice(1);
+  }
+  return 'Other';
+}
+function learnCategory(title, cat){
+  const words = title.toLowerCase().trim().split(/\s+/);
+  for (const w of words) if (w.length>2) state.categoryMemory[w] = cat;
+}
+
+/* ---------- Quick parser ---------- */
+// "80 gobi", "200 petrol", multiline supported
+function parseQuick(text){
+  const items = [];
+  text.split(/\n+/).forEach(line=>{
+    const m = line.trim().match(/^(\d+(?:\.\d+)?)\s+(.+)$/) || line.trim().match(/^(.+?)\s+(\d+(?:\.\d+)?)$/);
+    if (!m) return;
+    let amount, title;
+    if (/^\d/.test(m[1])) { amount = parseFloat(m[1]); title = m[2]; }
+    else { amount = parseFloat(m[2]); title = m[1]; }
+    items.push({ amount, title: title.trim(), category: guessCategory(title), date: todayISO(), notes:'' });
+  });
+  return items;
+}
+
+/* ---------- Sync queue ---------- */
+function enqueue(op){ state.pendingSync.push(op); persist(); trySync(); }
+async function trySync(){
+  if (!navigator.onLine || !window.fb || !state.user) return;
+  $('#syncStatus').textContent = 'Syncing…';
+  const { db, ref, set, remove } = window.fb;
+  const uidPath = state.user.uid;
+  const queue = [...state.pendingSync];
+  for (const op of queue) {
+    try {
+      const path = `users/${uidPath}/${op.col}/${op.id}`;
+      if (op.type === 'delete') await remove(ref(db, path));
+      else await set(ref(db, path), op.data);
+      state.pendingSync = state.pendingSync.filter(x => x !== op);
+      persist();
+    } catch(e){ console.warn('sync fail', e); break; }
+  }
+  $('#syncStatus').textContent = state.pendingSync.length ? 'Pending' : 'Synced';
+}
+window.addEventListener('online', ()=>{ $('#netDot').classList.remove('off'); toast('Back online — syncing…','ok'); trySync(); });
+window.addEventListener('offline', ()=>{ $('#netDot').classList.add('off'); toast('Offline — changes will sync later','info'); });
+
+/* ---------- CRUD with offline-first ---------- */
+function upsert(col, item){
+  const arr = state[col];
+  const i = arr.findIndex(x => x.id === item.id);
+  if (i>=0) arr[i] = item; else arr.unshift(item);
+  persist();
+  enqueue({ type:'set', col, id:item.id, data:item });
+}
+function removeItem(col, id){
+  state[col] = state[col].filter(x=>x.id!==id);
+  persist();
+  enqueue({ type:'delete', col, id });
+}
+
+/* ---------- Dashboard ---------- */
+function renderDashboard(){
+  const exp = state.expenses;
+  const now = new Date();
+  const monthKey = now.toISOString().slice(0,7);
+  const monthExp = exp.filter(e=>e.date.startsWith(monthKey)).reduce((s,e)=>s+Number(e.amount),0);
+  const todayExp = exp.filter(e=>e.date===todayISO()).reduce((s,e)=>s+Number(e.amount),0);
+  const totalInv = state.investments.reduce((s,i)=>s+Number(i.amount||0),0);
+  const profits = state.investments.reduce((s,i)=>s+Number(i.profit||0),0);
+  const balance = totalInv + profits + (state.piggy.amount||0) - monthExp;
+
+  $('#totalBalance').textContent = fmt(balance);
+  $('#monthExp').textContent = fmt(monthExp);
+  $('#totalInv').textContent = fmt(totalInv);
+  $('#cliRet').textContent = fmt(profits);
+  $('#todaySpend').textContent = fmt(todayExp);
+
+  // Recent
+  const rec = [...exp].slice(0,5);
+  $('#recentList').innerHTML = rec.length ? rec.map(txRow).join('') : `<div class="empty">No transactions yet. Try the quick-add above.</div>`;
+
+  // Chart 7d
+  drawExpChart();
+  // Insights
+  renderInsights();
+}
+function txRow(e){
+  const emoji = { Food:'🍜', Travel:'⛽', Shopping:'🛍️', Bills:'🧾', Entertainment:'🎬', Health:'💊', Other:'💳' }[e.category]||'💳';
+  return `<div class="tx glass" data-id="${e.id}">
+    <div class="ico">${emoji}</div>
+    <div class="body"><div class="title">${escapeHtml(e.title)}</div><div class="meta">${e.category} • ${e.date}</div></div>
+    <div class="amt neg">- ${fmt(e.amount)}</div>
+  </div>`;
+}
+function escapeHtml(s){return String(s||'').replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+/* ---------- Insights (rule-based AI) ---------- */
+function renderInsights(){
+  const el = $('#insights'); el.innerHTML='';
+  const items = [];
+  const exp = state.expenses;
+  if (!exp.length) return;
+
+  const now = new Date();
+  const week = (d)=>{const x=new Date(d);x.setDate(x.getDate()-x.getDay());return x.toISOString().slice(0,10)};
+  const thisWk = week(now); const lastWk = week(new Date(now.getTime()-7*86400000));
+  const byCatThis = {}, byCatLast={};
+  exp.forEach(e=>{
+    const w = week(e.date);
+    if (w===thisWk) byCatThis[e.category]=(byCatThis[e.category]||0)+Number(e.amount);
+    else if (w===lastWk) byCatLast[e.category]=(byCatLast[e.category]||0)+Number(e.amount);
+  });
+  Object.keys(byCatThis).forEach(cat=>{
+    const a=byCatThis[cat], b=byCatLast[cat]||0;
+    if (b>0){
+      const diff = Math.round(((a-b)/b)*100);
+      if (Math.abs(diff)>=20) items.push({em: diff>0?'📈':'📉', t:`You spent ${Math.abs(diff)}% ${diff>0?'more':'less'} on ${cat} this week.`});
+    }
+  });
+
+  // Frequency: tea 3 times daily etc.
+  const titleCounts = {};
+  exp.filter(e=>e.date===todayISO()).forEach(e=>{
+    const k = e.title.toLowerCase().trim();
+    titleCounts[k]=(titleCounts[k]||0)+1;
+  });
+  Object.entries(titleCounts).forEach(([k,v])=>{ if (v>=3) items.push({em:'☕', t:`You bought ${k} ${v} times today.`}); });
+
+  // Weekend spike
+  const weekdaySum={}, weekendSum={};
+  exp.forEach(e=>{
+    const d = new Date(e.date).getDay();
+    if (d===0||d===6) weekendSum.total=(weekendSum.total||0)+Number(e.amount);
+    else weekdaySum.total=(weekdaySum.total||0)+Number(e.amount);
+  });
+  if (weekdaySum.total && weekendSum.total){
+    const spike = Math.round(((weekendSum.total/2 - weekdaySum.total/5) / (weekdaySum.total/5))*100);
+    if (spike>=30) items.push({em:'🎉', t:`Your weekend spending spikes by ${spike}%.`});
+  }
+
+  if (!items.length) return;
+  el.innerHTML = `<div class="section-title"><h3>Insights</h3></div>` +
+    items.slice(0,4).map(i=>`<div class="insight glass"><div class="em">${i.em}</div><div class="t">${i.t}</div></div>`).join('');
+}
+
+/* ---------- Charts ---------- */
+let charts = {};
+function drawExpChart(){
+  const ctx = document.getElementById('chartExp'); if (!ctx || !window.Chart) return;
+  const days = []; const sums = [];
+  for (let i=6;i>=0;i--){
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const k = d.toISOString().slice(0,10);
+    days.push(d.toLocaleDateString('en',{weekday:'short'}));
+    sums.push(state.expenses.filter(e=>e.date===k).reduce((s,e)=>s+Number(e.amount),0));
+  }
+  if (charts.exp) charts.exp.destroy();
+  charts.exp = new Chart(ctx,{
+    type:'line',
+    data:{labels:days, datasets:[{data:sums, borderColor:'#22e07f', backgroundColor:'rgba(34,224,127,.18)', fill:true, tension:.4, pointRadius:0, borderWidth:2}]},
+    options:{plugins:{legend:{display:false}}, scales:{x:{ticks:{color:'#9aa'},grid:{display:false}},y:{ticks:{color:'#9aa'},grid:{color:'rgba(255,255,255,.05)'}}}}
+  });
+}
+function renderAnalytics(){
+  if (!window.Chart) return;
+  // Monthly
+  const monthly = {};
+  state.expenses.forEach(e=>{ const k=e.date.slice(0,7); monthly[k]=(monthly[k]||0)+Number(e.amount); });
+  const mLabels = Object.keys(monthly).sort().slice(-6);
+  const mData = mLabels.map(k=>monthly[k]);
+  if (charts.month) charts.month.destroy();
+  charts.month = new Chart(document.getElementById('chartMonth'),{type:'bar',data:{labels:mLabels,datasets:[{data:mData,backgroundColor:'#22e07f',borderRadius:8}]},options:{plugins:{legend:{display:false}},scales:{x:{ticks:{color:'#9aa'},grid:{display:false}},y:{ticks:{color:'#9aa'},grid:{color:'rgba(255,255,255,.05)'}}}}});
+  // Categories
+  const cats = {};
+  state.expenses.forEach(e=>{ cats[e.category]=(cats[e.category]||0)+Number(e.amount); });
+  if (charts.cat) charts.cat.destroy();
+  charts.cat = new Chart(document.getElementById('chartCat'),{type:'doughnut',data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:['#22e07f','#7df','#ff5e85','#ffc46b','#a78bfa','#60d394','#f472b6']}]},options:{plugins:{legend:{labels:{color:'#cdd'}}}}});
+  // Investments timeline
+  const inv = state.investments.slice().reverse();
+  if (charts.inv) charts.inv.destroy();
+  charts.inv = new Chart(document.getElementById('chartInv'),{type:'line',data:{labels:inv.map(i=>i.client||''),datasets:[{label:'Invested',data:inv.map(i=>Number(i.amount||0)),borderColor:'#7df',backgroundColor:'rgba(120,221,255,.15)',fill:true,tension:.3},{label:'Profit',data:inv.map(i=>Number(i.profit||0)),borderColor:'#22e07f',backgroundColor:'rgba(34,224,127,.15)',fill:true,tension:.3}]},options:{plugins:{legend:{labels:{color:'#cdd'}}},scales:{x:{ticks:{color:'#9aa'},grid:{display:false}},y:{ticks:{color:'#9aa'},grid:{color:'rgba(255,255,255,.05)'}}}}});
+}
+
+/* ---------- Expenses page ---------- */
+let expFilter = { cat:'All', q:'' };
+function renderExpenses(){
+  const chips = ['All', ...CATEGORIES];
+  $('#catChips').innerHTML = chips.map(c=>`<span class="chip ${expFilter.cat===c?'active':''}" data-cat="${c}">${c}</span>`).join('');
+  $$('#catChips .chip').forEach(c=>c.onclick=()=>{expFilter.cat=c.dataset.cat;renderExpenses()});
+  const q = expFilter.q.toLowerCase();
+  let list = state.expenses;
+  if (expFilter.cat!=='All') list = list.filter(e=>e.category===expFilter.cat);
+  if (q) list = list.filter(e=>e.title.toLowerCase().includes(q));
+  $('#expList').innerHTML = list.length ? list.map(txRow).join('') : `<div class="empty">No expenses match.</div>`;
+  $$('#expList .tx').forEach(el=>el.onclick=()=>openExpense(el.dataset.id));
+}
+$('#expSearch')?.addEventListener('input', e=>{expFilter.q=e.target.value;renderExpenses();});
+
+function openExpense(id){
+  const e = state.expenses.find(x=>x.id===id) || { id:uid(), amount:'', title:'', category:'Other', date:todayISO(), notes:'' };
+  const isNew = !state.expenses.find(x=>x.id===id);
+  openSheet(`
+    <h2>${isNew?'New':'Edit'} Expense</h2>
+    <div class="field"><label>Amount</label><input class="input" id="f_amt" type="number" inputmode="decimal" value="${e.amount}"/></div>
+    <div class="field"><label>Title</label><input class="input" id="f_title" value="${escapeHtml(e.title)}"/></div>
+    <div class="field"><label>Category</label>
+      <select class="input" id="f_cat">${CATEGORIES.map(c=>`<option ${c===e.category?'selected':''}>${c}</option>`).join('')}</select>
+    </div>
+    <div class="field"><label>Date</label><input class="input" id="f_date" type="date" value="${e.date}"/></div>
+    <div class="field"><label>Notes</label><textarea class="input" id="f_notes">${escapeHtml(e.notes||'')}</textarea></div>
+    <button class="btn" id="f_save">Save</button>
+    ${!isNew?`<button class="btn danger" id="f_del" style="margin-top:8px">Delete</button>`:''}
+    <button class="btn ghost" id="f_cal" style="margin-top:8px">📅 Add to phone calendar</button>
+  `);
+  $('#f_save').onclick=()=>{
+    const item = { id:e.id, amount:parseFloat($('#f_amt').value||0), title:$('#f_title').value.trim(), category:$('#f_cat').value, date:$('#f_date').value, notes:$('#f_notes').value };
+    if (!item.amount || !item.title){ toast('Amount & title required','err'); return; }
+    learnCategory(item.title, item.category);
+    upsert('expenses', item); closeSheet(); toast('Saved','ok'); renderExpenses(); renderDashboard();
+  };
+  $('#f_del') && ($('#f_del').onclick=()=>{ removeItem('expenses', e.id); closeSheet(); renderExpenses(); renderDashboard(); toast('Deleted','ok'); });
+  $('#f_cal').onclick=()=>downloadICS(e.title, e.date, `Expense ${fmt(e.amount)}`);
+}
+$('#newExpBtn')?.addEventListener('click', ()=>openExpense(null));
+
+/* ---------- Investments ---------- */
+function renderInvestments(){
+  const list = state.investments;
+  $('#invList').innerHTML = list.length ? list.map(i=>{
+    const ret = Number(i.amount)*(Number(i.rate||0)/100);
+    const profit = Number(i.profit||ret);
+    const pos = profit>=0;
+    return `<div class="tx glass" data-id="${i.id}">
+      <div class="ico">📈</div>
+      <div class="body"><div class="title">${escapeHtml(i.client||'—')}</div>
+        <div class="meta">${fmt(i.amount)} @ ${i.rate||0}% • due ${i.due||'—'} • ${i.status||'active'}</div></div>
+      <div class="amt ${pos?'pos':'neg'}">${pos?'+':''}${fmt(profit)}</div>
+    </div>`;
+  }).join('') : `<div class="empty">No investments yet.</div>`;
+  $$('#invList .tx').forEach(el=>el.onclick=()=>openInvestment(el.dataset.id));
+}
+function openInvestment(id){
+  const i = state.investments.find(x=>x.id===id) || { id:uid(), client:'', amount:'', rate:'', profit:'', due:todayISO(), status:'active', notes:'' };
+  const isNew = !state.investments.find(x=>x.id===id);
+  openSheet(`
+    <h2>${isNew?'New':'Edit'} Investment</h2>
+    <div class="field"><label>Client</label>
+      <input class="input" id="f_cli" list="cliOpts" value="${escapeHtml(i.client)}"/>
+      <datalist id="cliOpts">${state.clients.map(c=>`<option value="${escapeHtml(c.name)}">`).join('')}</datalist>
+    </div>
+    <div class="field"><label>Amount</label><input class="input" id="f_amt" type="number" value="${i.amount}"/></div>
+    <div class="field"><label>Return %</label><input class="input" id="f_rate" type="number" value="${i.rate}"/></div>
+    <div class="field"><label>Profit (auto if blank)</label><input class="input" id="f_prof" type="number" value="${i.profit}"/></div>
+    <div class="field"><label>Due date</label><input class="input" id="f_due" type="date" value="${i.due}"/></div>
+    <div class="field"><label>Status</label>
+      <select class="input" id="f_st">${['active','matured','closed'].map(s=>`<option ${s===i.status?'selected':''}>${s}</option>`).join('')}</select>
+    </div>
+    <div class="field"><label>Notes</label><textarea class="input" id="f_notes">${escapeHtml(i.notes||'')}</textarea></div>
+    <button class="btn" id="f_save">Save</button>
+    ${!isNew?`<button class="btn danger" id="f_del" style="margin-top:8px">Delete</button>`:''}
+    <button class="btn ghost" id="f_cal" style="margin-top:8px">📅 Add maturity to calendar</button>
+  `);
+  $('#f_save').onclick=()=>{
+    const amt = parseFloat($('#f_amt').value||0), rate=parseFloat($('#f_rate').value||0);
+    const item = { id:i.id, client:$('#f_cli').value.trim(), amount:amt, rate, profit:parseFloat($('#f_prof').value||(amt*rate/100)), due:$('#f_due').value, status:$('#f_st').value, notes:$('#f_notes').value };
+    if (!item.client || !item.amount){ toast('Client & amount required','err'); return; }
+    upsert('investments', item); closeSheet(); renderInvestments(); renderDashboard(); toast('Saved','ok');
+  };
+  $('#f_del') && ($('#f_del').onclick=()=>{ removeItem('investments', i.id); closeSheet(); renderInvestments(); renderDashboard(); });
+  $('#f_cal').onclick=()=>downloadICS(`Investment matures: ${$('#f_cli').value}`, $('#f_due').value, `Investment of ${fmt($('#f_amt').value)}`);
+}
+$('#newInvBtn')?.addEventListener('click', ()=>openInvestment(null));
+
+/* ---------- Clients ---------- */
+let cliQ='';
+function renderClients(){
+  const q = cliQ.toLowerCase();
+  const list = state.clients.filter(c => !q || c.name.toLowerCase().includes(q));
+  $('#cliList').innerHTML = list.length ? list.map(c=>{
+    const invs = state.investments.filter(i=>i.client===c.name);
+    const total = invs.reduce((s,i)=>s+Number(i.amount||0),0);
+    const pend = invs.filter(i=>i.status!=='closed').reduce((s,i)=>s+Number(i.profit||0),0);
+    return `<div class="tx glass" data-id="${c.id}">
+      <div class="ico">👤</div>
+      <div class="body"><div class="title">${escapeHtml(c.name)}</div><div class="meta">${c.phone||''} • Invested ${fmt(total)}</div></div>
+      <div class="amt pos">${fmt(pend)}</div>
+    </div>`;
+  }).join('') : `<div class="empty">No clients yet.</div>`;
+  $$('#cliList .tx').forEach(el=>el.onclick=()=>openClient(el.dataset.id));
+}
+$('#cliSearch')?.addEventListener('input',e=>{cliQ=e.target.value;renderClients()});
+function openClient(id){
+  const c = state.clients.find(x=>x.id===id) || { id:uid(), name:'', phone:'', email:'', notes:'' };
+  const isNew = !state.clients.find(x=>x.id===id);
+  const invs = state.investments.filter(i=>i.client===c.name);
+  openSheet(`
+    <h2>${isNew?'New':'Edit'} Client</h2>
+    <div class="field"><label>Name</label><input class="input" id="f_n" value="${escapeHtml(c.name)}"/></div>
+    <div class="field"><label>Phone</label><input class="input" id="f_p" value="${escapeHtml(c.phone||'')}"/></div>
+    <div class="field"><label>Email</label><input class="input" id="f_e" value="${escapeHtml(c.email||'')}"/></div>
+    <div class="field"><label>Notes</label><textarea class="input" id="f_no">${escapeHtml(c.notes||'')}</textarea></div>
+    <button class="btn" id="f_save">Save</button>
+    ${!isNew?`<button class="btn danger" id="f_del" style="margin-top:8px">Delete</button>`:''}
+    ${invs.length?`<div class="section-title"><h3>Transactions</h3></div>${invs.map(i=>`<div class="tx glass"><div class="ico">📈</div><div class="body"><div class="title">${fmt(i.amount)} @ ${i.rate}%</div><div class="meta">due ${i.due}</div></div><div class="amt pos">${fmt(i.profit||0)}</div></div>`).join('')}`:''}
+  `);
+  $('#f_save').onclick=()=>{
+    const item = { id:c.id, name:$('#f_n').value.trim(), phone:$('#f_p').value, email:$('#f_e').value, notes:$('#f_no').value };
+    if (!item.name){ toast('Name required','err'); return; }
+    upsert('clients', item); closeSheet(); renderClients(); toast('Saved','ok');
+  };
+  $('#f_del') && ($('#f_del').onclick=()=>{ removeItem('clients', c.id); closeSheet(); renderClients(); });
+}
+$('#newCliBtn')?.addEventListener('click',()=>openClient(null));
+
+/* ---------- Calendar ---------- */
+let calCur = new Date();
+function renderCalendar(){
+  const wd=['S','M','T','W','T','F','S'];
+  $('#calWeekdays').innerHTML = wd.map(d=>`<div class="cal-wd">${d}</div>`).join('');
+  const y=calCur.getFullYear(), m=calCur.getMonth();
+  $('#calMonth').textContent = calCur.toLocaleDateString('en',{month:'long',year:'numeric'});
+  const first = new Date(y,m,1).getDay();
+  const days = new Date(y,m+1,0).getDate();
+  const today = todayISO();
+  const events = {};
+  state.expenses.forEach(e=>{ events[e.date]=events[e.date]||[]; events[e.date].push({type:'exp',data:e}); });
+  state.investments.forEach(i=>{ if(i.due){ events[i.due]=events[i.due]||[]; events[i.due].push({type:'inv',data:i}); } });
+  let html='';
+  for (let i=0;i<first;i++) html+='<div></div>';
+  for (let d=1; d<=days; d++){
+    const k = `${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const has = events[k] ? 'has':'';
+    const isT = k===today ? 'today':'';
+    html += `<div class="cal-day ${has} ${isT}" data-d="${k}">${d}</div>`;
+  }
+  $('#calGrid').innerHTML = html;
+  $$('#calGrid .cal-day').forEach(el=>el.onclick=()=>{
+    $$('#calGrid .cal-day').forEach(x=>x.classList.remove('sel'));
+    el.classList.add('sel'); showDayEvents(el.dataset.d, events);
+  });
+  $('#calEvents').innerHTML = '';
+}
+function showDayEvents(date, events){
+  const list = events[date]||[];
+  $('#calEvents').innerHTML = `<div class="section-title"><h3>${date}</h3></div>` + (list.length ? list.map(e=>{
+    if (e.type==='exp') return txRow(e.data);
+    const i = e.data;
+    return `<div class="tx glass"><div class="ico">📈</div><div class="body"><div class="title">Investment due — ${escapeHtml(i.client)}</div><div class="meta">${fmt(i.amount)} @ ${i.rate}%</div></div><div class="amt pos">${fmt(i.profit||0)}</div></div>`;
+  }).join('') : `<div class="empty">Nothing on this day.</div>`);
+}
+$('#calPrev')?.addEventListener('click',()=>{calCur.setMonth(calCur.getMonth()-1);renderCalendar()});
+$('#calNext')?.addEventListener('click',()=>{calCur.setMonth(calCur.getMonth()+1);renderCalendar()});
+
+/* ---------- ICS calendar export ---------- */
+function downloadICS(title, date, desc){
+  const dt = (date||todayISO()).replace(/-/g,'');
+  const ics = `BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Finova//EN
+BEGIN:VEVENT
+UID:${uid()}@finova
+DTSTAMP:${dt}T090000Z
+DTSTART;VALUE=DATE:${dt}
+SUMMARY:${title}
+DESCRIPTION:${desc||''}
+END:VEVENT
+END:VCALENDAR`;
+  const blob = new Blob([ics],{type:'text/calendar'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download=`${title}.ics`; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),500);
+  toast('Calendar event downloaded','ok');
+}
+
+/* ---------- Quick add ---------- */
+$('#quickInput').addEventListener('keydown', e=>{ if (e.key==='Enter') doQuickAdd(); });
+$('#quickSend').addEventListener('click', doQuickAdd);
+function doQuickAdd(){
+  const text = $('#quickInput').value;
+  if (!text.trim()) return;
+  const items = parseQuick(text);
+  if (!items.length){ toast('Format: "80 gobi"','err'); return; }
+  items.forEach(it => upsert('expenses', { id:uid(), ...it }));
+  $('#quickInput').value=''; renderDashboard();
+  toast(`Added ${items.length} expense${items.length>1?'s':''}`,'ok');
+}
+
+/* ---------- FAB ---------- */
+$('#fab').onclick=()=>{
+  const active = $$('.nav-item.active')[0]?.dataset.nav;
+  if (active==='investments') openInvestment(null);
+  else if (active==='clients') openClient(null);
+  else openExpense(null);
+};
+
+/* ---------- Settings ---------- */
+function renderIconPicker(){
+  $$('#iconPicker img').forEach(el=>el.classList.toggle('sel', el.dataset.icon===state.iconChoice));
+  document.querySelector('link[rel="apple-touch-icon"]').href = `icons/icon-${state.iconChoice}.png`;
+  document.querySelector('link[rel="icon"]').href = `icons/icon-${state.iconChoice}.png`;
+}
+$$('#iconPicker img').forEach(el=>el.onclick=()=>{ state.iconChoice=el.dataset.icon; persist(); renderIconPicker(); toast('Icon updated','ok'); });
+
+$('#swPiggy').onclick=()=>{
+  state.piggy.enabled = !state.piggy.enabled; persist(); renderPiggy();
+};
+function renderPiggy(){
+  $('#swPiggy').classList.toggle('on', state.piggy.enabled);
+  $('#piggyCard').style.display = state.piggy.enabled ? 'block':'none';
+  $('#piggyAmt').textContent = (state.piggy.amount||0).toLocaleString('en-IN');
+}
+$('#piggyAdd').onclick=()=>{
+  const v = parseFloat($('#piggyIn').value||0); if (!v) return;
+  state.piggy.amount = (state.piggy.amount||0) + v;
+  state.piggy.log.unshift({t:'in', v, at:Date.now()}); persist(); renderPiggy(); renderDashboard(); $('#piggyIn').value='';
+};
+$('#piggyTake').onclick=()=>{
+  const v = parseFloat($('#piggyIn').value||0); if (!v) return;
+  state.piggy.amount = Math.max(0,(state.piggy.amount||0) - v);
+  state.piggy.log.unshift({t:'out', v, at:Date.now()}); persist(); renderPiggy(); renderDashboard(); $('#piggyIn').value='';
+};
+
+$('#exportBtn').onclick=()=>{
+  const data = { expenses:state.expenses, investments:state.investments, clients:state.clients, reminders:state.reminders, piggy:state.piggy, categoryMemory:state.categoryMemory };
+  const blob = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='finova-backup.json'; a.click();
+};
+$('#importBtn').onclick=()=>$('#importFile').click();
+$('#importFile').onchange=async (e)=>{
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    Object.assign(state, data); persist();
+    toast('Imported','ok'); renderDashboard();
+  } catch { toast('Invalid file','err'); }
+};
+$('#clearBtn').onclick=()=>{
+  if (!confirm('Clear all local cache?')) return;
+  ['fin.expenses','fin.investments','fin.clients','fin.reminders','fin.piggy','fin.catMem','fin.queue'].forEach(k=>localStorage.removeItem(k));
+  location.reload();
+};
+
+/* ---------- Auth & Firebase (deferred so UI loads first) ---------- */
+async function initFirebase(){
+  try {
+    const [{ initializeApp }, authMod, dbMod] = await Promise.all([
+      import('https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js'),
+      import('https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js'),
+      import('https://www.gstatic.com/firebasejs/12.14.0/firebase-database.js'),
+    ]);
+    const firebaseConfig = {
+      apiKey: "AIzaSyB34HyOT_mVAWsAWrvAB-TUjWUYnE_ipAc",
+      authDomain: "invtracker-d53f7.firebaseapp.com",
+      databaseURL: "https://invtracker-d53f7-default-rtdb.firebaseio.com",
+      projectId: "invtracker-d53f7",
+      storageBucket: "invtracker-d53f7.firebasestorage.app",
+      messagingSenderId: "663677766454",
+      appId: "1:663677766454:web:8c796e0b65714814d9c197",
+    };
+    const app = initializeApp(firebaseConfig);
+    const auth = authMod.getAuth(app);
+    await authMod.setPersistence(auth, authMod.browserLocalPersistence).catch(()=>{});
+    const db = dbMod.getDatabase(app);
+    window.fb = { app, auth, db, ...authMod, ...dbMod };
+
+    authMod.onAuthStateChanged(auth, (u)=>{
+      state.user = u;
+      if (u){
+        showApp(u);
+        pullCloud();
+        trySync();
+      } else {
+        showAuth();
+      }
+    });
+  } catch(e){
+    console.warn('Firebase init failed, using offline mode', e);
+    // Offline-only mode
+    showAuth(); toast('Offline mode (no cloud)', 'info');
+  }
+}
+async function pullCloud(){
+  if (!window.fb || !state.user) return;
+  try {
+    const { db, ref, get } = window.fb;
+    const snap = await get(ref(db, `users/${state.user.uid}`));
+    const data = snap.val(); if (!data) return;
+    const merge = (col)=>{
+      const cloud = data[col] ? Object.values(data[col]) : [];
+      const map = new Map();
+      [...cloud, ...state[col]].forEach(x => map.set(x.id, x));
+      state[col] = [...map.values()].sort((a,b)=> (b.date||'').localeCompare(a.date||''));
+    };
+    ['expenses','investments','clients','reminders'].forEach(merge);
+    persist(); renderDashboard();
+  } catch(e){ console.warn(e); }
+}
+
+function showAuth(){ $('#splash').classList.add('hide'); $('#app').style.display='none'; $('#auth').style.display='flex'; }
+function showApp(u){
+  $('#splash').classList.add('hide');
+  $('#auth').style.display='none'; $('#app').style.display='block';
+  $('#greet').textContent = u.displayName ? u.displayName.split(' ')[0] : 'Welcome';
+  nav('dashboard');
+}
+$('#btnGoogle').onclick=async()=>{
+  if (!window.fb){ toast('Connecting…','info'); return; }
+  try {
+    const { auth, GoogleAuthProvider, signInWithPopup } = window.fb;
+    await signInWithPopup(auth, new GoogleAuthProvider());
+  } catch(e){ toast(e.message||'Sign-in failed','err'); }
+};
+$('#btnLogin').onclick=async()=>{
+  if (!window.fb) return;
+  try { await window.fb.signInWithEmailAndPassword(window.fb.auth, $('#authEmail').value, $('#authPass').value); }
+  catch(e){ toast(e.message,'err'); }
+};
+$('#btnSignup').onclick=async()=>{
+  if (!window.fb) return;
+  try { await window.fb.createUserWithEmailAndPassword(window.fb.auth, $('#authEmail').value, $('#authPass').value); toast('Account created','ok'); }
+  catch(e){ toast(e.message,'err'); }
+};
+$('#logoutBtn').onclick=async()=>{ if (window.fb) await window.fb.signOut(window.fb.auth); };
+
+/* ---------- Init order: paint UI first, then Firebase ---------- */
+function boot(){
+  renderIconPicker(); renderPiggy();
+  if (!navigator.onLine) $('#netDot').classList.add('off');
+  $('#pendingCount').textContent = state.pendingSync.length;
+  // Show auth shell quickly while waiting for firebase
+  setTimeout(()=>{ if (!state.user) showAuth(); }, 600);
+  // Defer firebase to after paint
+  requestIdleCallback ? requestIdleCallback(initFirebase) : setTimeout(initFirebase, 100);
+}
+boot();
+
+/* ---------- SW register ---------- */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', ()=> navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>

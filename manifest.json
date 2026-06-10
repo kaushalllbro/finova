@@ -1,0 +1,19 @@
+{
+  "name": "Finova — Finance & Investment Tracker",
+  "short_name": "Finova",
+  "description": "Personal finance, expense, and investment tracker with offline sync.",
+  "start_url": "./app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["finance", "productivity"],
+  "icons": [
+    { "src": "icons/icon-neon.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-holo.png", "sizes": "1024x1024", "type": "image/png" },
+    { "src": "icons/icon-gold.png", "sizes": "1024x1024", "type": "image/png" },
+    { "src": "icons/icon-mono.png", "sizes": "1024x1024", "type": "image/png" },
+    { "src": "icons/icon-glass.png", "sizes": "1024x1024", "type": "image/png" }
+  ]
+}
